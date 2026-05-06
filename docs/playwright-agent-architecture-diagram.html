@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Playwright Agent — System Architecture</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #334155;
+      --border: #475569;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --green: #4ade80;
+      --orange: #fb923c;
+      --pink: #f472b6;
+      --teal: #2dd4bf;
+      --yellow: #fbbf24;
+      --red: #f87171;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      margin-bottom: 44px;
+      letter-spacing: 0.5px;
+    }
+
+    .architecture {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      width: 100%;
+      max-width: 980px;
+    }
+
+    /* ─── Connector arrows ─── */
+    .connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 0;
+    }
+    .connector .line {
+      width: 3px;
+      height: 20px;
+      background: var(--border);
+    }
+    .connector .label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .connector .arrow {
+      font-size: 1.2rem;
+      color: var(--border);
+      line-height: 1;
+    }
+
+    /* ─── Browser UI ─── */
+    .browser-ui {
+      background: linear-gradient(135deg, #1e3a5f, #1e293b);
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: 28px 38px;
+      text-align: center;
+      width: 360px;
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.15);
+      position: relative;
+    }
+    .browser-ui::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      z-index: -1;
+      opacity: 0.25;
+    }
+    .browser-ui h3 {
+      font-size: 1.15rem;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .browser-ui .port {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+    .browser-ui .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .browser-ui .field {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: left;
+    }
+    .btn-row {
+      display: flex;
+      gap: 7px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: default;
+    }
+    .btn.green { background: var(--green); }
+    .btn.orange { background: var(--orange); }
+    .btn.pink { background: var(--pink); }
+    .browser-ui .outputs {
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* ─── VS Code IDE container ─── */
+    .vscode-box {
+      background: var(--surface);
+      border: 2px solid var(--accent2);
+      border-radius: 20px;
+      padding: 36px 30px 30px;
+      width: 100%;
+      position: relative;
+      box-shadow: 0 0 50px rgba(129, 140, 248, 0.1);
+    }
+    .vscode-label {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent2);
+      color: #fff;
+      padding: 5px 24px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* Top row */
+    .top-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .component-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      flex: 1;
+      max-width: 400px;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .component-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.08);
+    }
+    .component-card h4 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+    .component-card .file {
+      font-size: 0.73rem;
+      color: var(--accent);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      margin-bottom: 8px;
+    }
+    .component-card .desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .arrow-between {
+      color: var(--accent);
+      font-size: 1.4rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      font-family: monospace;
+    }
+
+    /* Branch connectors */
+    .branch-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .branch-container .stem {
+      width: 3px;
+      height: 20px;
+      background: var(--border);
+    }
+    .branch-container .horizontal {
+      width: 280px;
+      height: 3px;
+      background: var(--border);
+    }
+    .branch-container .forks {
+      display: flex;
+      justify-content: space-between;
+      width: 280px;
+    }
+    .branch-container .fork-arm {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .branch-container .fork-arm .line {
+      width: 3px;
+      height: 16px;
+      background: var(--border);
+    }
+    .branch-container .fork-arm .arrow {
+      color: var(--border);
+      font-size: 1rem;
+    }
+
+    /* Services row */
+    .services-row {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .service-card {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 20px 22px;
+      flex: 1;
+      max-width: 310px;
+      transition: box-shadow 0.25s;
+    }
+    .service-card:hover {
+      box-shadow: 0 0 15px rgba(255,255,255,0.04);
+    }
+    .service-card.llm { border: 1px solid var(--teal); }
+    .service-card.pw { border: 1px solid var(--yellow); }
+    .service-card h4 {
+      font-size: 0.94rem;
+      margin-bottom: 3px;
+    }
+    .service-card .file {
+      font-size: 0.73rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      margin-bottom: 10px;
+    }
+    .service-card.llm .file { color: var(--teal); }
+    .service-card.pw .file { color: var(--yellow); }
+    .service-card ul {
+      list-style: none;
+      padding: 0;
+    }
+    .service-card li {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding: 3px 0;
+      padding-left: 18px;
+      position: relative;
+    }
+    .service-card li::before {
+      content: '›';
+      position: absolute;
+      left: 2px;
+      color: var(--border);
+      font-weight: 700;
+    }
+    .service-card.llm li::before { color: var(--teal); }
+    .service-card.pw li::before { color: var(--yellow); }
+
+    /* Inner connector */
+    .inner-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 0;
+    }
+    .inner-connector .line {
+      width: 3px;
+      height: 16px;
+      background: var(--border);
+    }
+    .inner-connector .arrow {
+      color: var(--border);
+      font-size: 1rem;
+    }
+
+    /* MCP section */
+    .mcp-section {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .mcp-card {
+      background: var(--bg);
+      border: 1px solid var(--pink);
+      border-radius: 12px;
+      padding: 20px 24px;
+      max-width: 260px;
+      transition: box-shadow 0.25s;
+    }
+    .mcp-card:hover {
+      box-shadow: 0 0 15px rgba(244, 114, 182, 0.1);
+    }
+    .mcp-card h4 {
+      font-size: 0.94rem;
+      color: var(--pink);
+      margin-bottom: 3px;
+    }
+    .mcp-card .file {
+      font-size: 0.73rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--pink);
+      margin-bottom: 8px;
+    }
+    .mcp-card .desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .protocol-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .protocol-arrow .proto-line {
+      width: 110px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--pink), var(--orange));
+      position: relative;
+    }
+    .protocol-arrow .proto-line::after {
+      content: '▶';
+      position: absolute;
+      right: -12px;
+      top: -9px;
+      color: var(--orange);
+      font-size: 1rem;
+    }
+    .protocol-arrow .proto-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .mcp-server-card {
+      background: linear-gradient(135deg, #3b1a2e, #1e293b);
+      border: 2px solid var(--orange);
+      border-radius: 12px;
+      padding: 20px 24px;
+      text-align: center;
+      box-shadow: 0 0 25px rgba(251, 146, 60, 0.12);
+      transition: box-shadow 0.25s;
+    }
+    .mcp-server-card:hover {
+      box-shadow: 0 0 30px rgba(251, 146, 60, 0.2);
+    }
+    .mcp-server-card h4 {
+      font-size: 0.95rem;
+      color: var(--orange);
+      margin-bottom: 3px;
+    }
+    .mcp-server-card .pkg {
+      font-size: 0.73rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--orange);
+      opacity: 0.85;
+      margin-bottom: 8px;
+    }
+    .mcp-server-card .desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* ─── Target Web App ─── */
+    .target-app {
+      background: linear-gradient(135deg, #1a2e1a, #1e293b);
+      border: 2px solid var(--green);
+      border-radius: 16px;
+      padding: 24px 40px;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(74, 222, 128, 0.1);
+    }
+    .target-app h4 {
+      font-size: 1.05rem;
+      color: var(--green);
+      margin-bottom: 4px;
+    }
+    .target-app .example {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .chromium-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    /* ─── Legend ─── */
+    .legend {
+      margin-top: 48px;
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 16px 24px;
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* ─── Animations ─── */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .architecture > * {
+      animation: fadeInUp 0.6s ease-out both;
+    }
+    .architecture > *:nth-child(1) { animation-delay: 0.05s; }
+    .architecture > *:nth-child(2) { animation-delay: 0.15s; }
+    .architecture > *:nth-child(3) { animation-delay: 0.3s; }
+    .architecture > *:nth-child(4) { animation-delay: 0.45s; }
+    .architecture > *:nth-child(5) { animation-delay: 0.55s; }
+    .architecture > *:nth-child(6) { animation-delay: 0.65s; }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 720px) {
+      body { padding: 24px 10px; }
+      h1 { font-size: 1.6rem; }
+      .top-row, .services-row { flex-direction: column; align-items: center; }
+      .mcp-section { flex-direction: column; }
+      .arrow-between { transform: rotate(90deg); }
+      .protocol-arrow { transform: rotate(90deg); }
+      .branch-container .horizontal { width: 160px; }
+      .branch-container .forks { width: 160px; }
+      .browser-ui { width: 100%; max-width: 360px; }
+      .legend { gap: 14px; padding: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎭 Playwright Agent</h1>
+  <p class="subtitle">System Architecture — High Level</p>
+
+  <div class="architecture">
+
+    <!-- ═══ Browser UI ═══ -->
+    <div class="browser-ui">
+      <h3>🌐 Browser UI</h3>
+      <div class="port">localhost:3001</div>
+      <div class="fields">
+        <div class="field">🔗 URL Input</div>
+        <div class="field">📝 Test Description</div>
+      </div>
+      <div class="btn-row">
+        <span class="btn">Generate</span>
+        <span class="btn green">Execute</span>
+        <span class="btn orange">Automate</span>
+        <span class="btn pink">Heal</span>
+      </div>
+      <div class="outputs">Code Preview &nbsp;•&nbsp; Test Results</div>
+    </div>
+
+    <!-- ═══ Connector: Browser UI → VS Code ═══ -->
+    <div class="connector">
+      <div class="line"></div>
+      <div class="label">HTTP REST API</div>
+      <div class="line"></div>
+      <div class="arrow">▼</div>
+    </div>
+
+    <!-- ═══ VS Code IDE ═══ -->
+    <div class="vscode-box">
+      <div class="vscode-label">VS Code IDE</div>
+
+      <!-- Extension Core ◄──► Local HTTP Server -->
+      <div class="top-row">
+        <div class="component-card">
+          <h4>⚙️ Extension Core</h4>
+          <div class="file">extension.ts</div>
+          <div class="desc">Activates extension, registers commands, initializes all services</div>
+        </div>
+        <div class="arrow-between">◄─►</div>
+        <div class="component-card">
+          <h4>🖥️ Local HTTP Server</h4>
+          <div class="file">localServer.ts &ensp;:3001</div>
+          <div class="desc">Serves browser UI &amp; handles all REST API requests from the frontend</div>
+        </div>
+      </div>
+
+      <!-- Branch down to two services -->
+      <div class="branch-container">
+        <div class="stem"></div>
+        <div class="horizontal"></div>
+        <div class="forks">
+          <div class="fork-arm">
+            <div class="line"></div>
+            <div class="arrow">▼</div>
+          </div>
+          <div class="fork-arm">
+            <div class="line"></div>
+            <div class="arrow">▼</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CopilotLLM Service + Playwright Service -->
+      <div class="services-row">
+        <div class="service-card llm">
+          <h4>🤖 CopilotLLM Service</h4>
+          <div class="file">copilotService.ts</div>
+          <ul>
+            <li>Builds prompt from user input</li>
+            <li>Injects MCP page snapshot</li>
+            <li>Loads instructions (.md file)</li>
+            <li>Applies locator rules &amp; best practices</li>
+          </ul>
+        </div>
+        <div class="service-card pw">
+          <h4>🎭 Playwright Service</h4>
+          <div class="file">playwrightService.ts</div>
+          <ul>
+            <li>Save test files</li>
+            <li>Enhance &amp; format code</li>
+            <li>Execute tests via terminal</li>
+            <li>Parse test results</li>
+            <li>Export to Excel</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Connector to MCP -->
+      <div class="inner-connector">
+        <div class="line"></div>
+        <div class="arrow">▼</div>
+      </div>
+
+      <!-- MCP Layer -->
+      <div class="mcp-section">
+        <div class="mcp-card">
+          <h4>🔍 MCPBrowser Service</h4>
+          <div class="file">mcpBrowserService.ts</div>
+          <div class="desc">Navigates pages, captures accessibility trees, extracts forms / buttons / inputs / headings</div>
+        </div>
+
+        <div class="protocol-arrow">
+          <div class="proto-label">JSON-RPC / stdio</div>
+          <div class="proto-line"></div>
+        </div>
+
+        <div class="mcp-server-card">
+          <h4>📡 MCP Server</h4>
+          <div class="pkg">@playwright/mcp</div>
+          <div class="desc">Official Playwright MCP server — runs Chromium &amp; exposes browser tools</div>
+        </div>
+      </div>
+
+    </div>
+    <!-- End VS Code IDE -->
+
+    <!-- ═══ Connector: VS Code → Chromium ═══ -->
+    <div class="connector">
+      <div class="line"></div>
+      <div class="chromium-label">Launches Chromium</div>
+      <div class="line"></div>
+      <div class="arrow">▼</div>
+    </div>
+
+    <!-- ═══ Target Web App ═══ -->
+    <div class="target-app">
+      <h4>🌍 Target Web Application</h4>
+      <div class="example">e.g. saucedemo.com</div>
+    </div>
+
+    <!-- ═══ Legend ═══ -->
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-dot" style="background: var(--accent);"></div>
+        Browser UI
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background: var(--accent2);"></div>
+        VS Code Extension
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background: var(--teal);"></div>
+        LLM / AI Service
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background: var(--yellow);"></div>
+        Playwright Service
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background: var(--pink);"></div>
+        MCP Client Layer
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background: var(--orange);"></div>
+        MCP Server
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background: var(--green);"></div>
+        Target Application
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

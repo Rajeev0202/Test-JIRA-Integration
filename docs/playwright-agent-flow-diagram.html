@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Playwright Agent - Test Generation Flow</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* {
+  box-sizing: border-box;
+}
+body { 
+  font-family: 'Segoe UI', Arial, sans-serif; 
+  background: linear-gradient(135deg, #0a0a14 0%, #1a1a2e 50%, #0f0f1a 100%);
+  padding: 40px; 
+  margin: 0;
+  min-height: 100vh;
+}
+.container { 
+  background: linear-gradient(145deg, #1a1a2e, #16213e);
+  border-radius: 20px; 
+  padding: 40px; 
+  max-width: 1200px; 
+  margin: auto; 
+  border: 2px solid #4a4a6a;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(139, 92, 246, 0.1);
+}
+.header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.title { 
+  color: #fff; 
+  font-size: 32px; 
+  font-weight: bold; 
+  margin-bottom: 10px;
+  background: linear-gradient(90deg, #00d4ff, #e94560, #00ff88, #ffd700);
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradientShift 8s ease infinite;
+}
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.subtitle {
+  color: #94a3b8;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.tech-badges {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.badge {
+  background: rgba(139, 92, 246, 0.2);
+  border: 1px solid rgba(139, 92, 246, 0.4);
+  color: #a78bfa;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+.badge:hover {
+  background: rgba(139, 92, 246, 0.3);
+  transform: translateY(-2px);
+}
+.flow-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0;
+}
+.step {
+  background: linear-gradient(135deg, #16213e, #0f3460);
+  border-radius: 16px;
+  padding: 20px 15px;
+  text-align: center;
+  min-width: 130px;
+  max-width: 145px;
+  position: relative;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.step:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+}
+.step-1 { border: 2px solid #00d4ff; }
+.step-1:hover { box-shadow: 0 15px 35px rgba(0, 212, 255, 0.3); }
+.step-2 { border: 2px solid #00ff88; }
+.step-2:hover { box-shadow: 0 15px 35px rgba(0, 255, 136, 0.3); }
+.step-3 { border: 2px solid #e94560; }
+.step-3:hover { box-shadow: 0 15px 35px rgba(233, 69, 96, 0.3); }
+.step-4 { border: 2px solid #ffd700; }
+.step-4:hover { box-shadow: 0 15px 35px rgba(255, 215, 0, 0.3); }
+.step-5 { border: 2px solid #ff6b6b; }
+.step-5:hover { box-shadow: 0 15px 35px rgba(255, 107, 107, 0.3); }
+.step-6 { border: 2px solid #4ecdc4; }
+.step-6:hover { box-shadow: 0 15px 35px rgba(78, 205, 196, 0.3); }
+.step-7 { border: 2px solid #a78bfa; }
+.step-7:hover { box-shadow: 0 15px 35px rgba(167, 139, 250, 0.3); }
+.step-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  font-weight: bold;
+  font-size: 15px;
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+.step-1 .step-num { background: linear-gradient(135deg, #00d4ff, #0099cc); }
+.step-2 .step-num { background: linear-gradient(135deg, #00ff88, #00cc6a); }
+.step-3 .step-num { background: linear-gradient(135deg, #e94560, #c73e54); }
+.step-4 .step-num { background: linear-gradient(135deg, #ffd700, #e6c200); }
+.step-5 .step-num { background: linear-gradient(135deg, #ff6b6b, #ee5a5a); }
+.step-6 .step-num { background: linear-gradient(135deg, #4ecdc4, #3dbdb5); }
+.step-7 .step-num { background: linear-gradient(135deg, #a78bfa, #8b5cf6); }
+.step-icon {
+  font-size: 32px;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+.step-title {
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.step-desc {
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.arrow {
+  color: #8b5cf6;
+  font-size: 24px;
+  font-weight: bold;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.6; transform: translateX(0); }
+  50% { opacity: 1; transform: translateX(3px); }
+}
+
+/* Self-healing loop indicator */
+.healing-loop {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 20px 0;
+  padding: 15px;
+  background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.1), transparent);
+  border-radius: 10px;
+}
+.loop-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #a78bfa;
+  font-size: 12px;
+  font-weight: 500;
+}
+.loop-arrow {
+  font-size: 20px;
+  animation: loopPulse 1.5s ease-in-out infinite;
+}
+@keyframes loopPulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+.details-section {
+  margin-top: 35px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 15px;
+}
+.detail-box {
+  background: linear-gradient(135deg, #16213e, #1a1a2e);
+  border-radius: 12px;
+  padding: 18px;
+  border-left: 4px solid;
+  transition: all 0.3s ease;
+}
+.detail-box:hover {
+  transform: translateX(5px);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+}
+.detail-box:nth-child(1) { border-color: #00d4ff; }
+.detail-box:nth-child(2) { border-color: #00ff88; }
+.detail-box:nth-child(3) { border-color: #e94560; }
+.detail-box:nth-child(4) { border-color: #ffd700; }
+.detail-box:nth-child(5) { border-color: #ff6b6b; }
+.detail-box:nth-child(6) { border-color: #4ecdc4; }
+.detail-box:nth-child(7) { border-color: #a78bfa; }
+.detail-title {
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.detail-content {
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.detail-file {
+  color: #64748b;
+  font-size: 10px;
+  font-family: 'Consolas', 'Monaco', monospace;
+  margin-top: 10px;
+  background: rgba(0,0,0,0.4);
+  padding: 6px 10px;
+  border-radius: 6px;
+  display: inline-block;
+  border: 1px solid rgba(100, 116, 139, 0.3);
+}
+
+/* Footer */
+.footer {
+  margin-top: 35px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(100, 116, 139, 0.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+.footer-info {
+  color: #64748b;
+  font-size: 11px;
+}
+.footer-stats {
+  display: flex;
+  gap: 20px;
+}
+.stat {
+  text-align: center;
+}
+.stat-value {
+  color: #00ff88;
+  font-size: 18px;
+  font-weight: bold;
+}
+.stat-label {
+  color: #64748b;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title">🎭 PLAYWRIGHT AGENT</div>
+    <div class="subtitle">AI-Powered Test Generation & Execution Flow</div>
+    <div class="tech-badges">
+      <span class="badge">TypeScript</span>
+      <span class="badge">Playwright MCP</span>
+      <span class="badge">GitHub Copilot</span>
+      <span class="badge">VS Code Extension</span>
+      <span class="badge">Self-Healing</span>
+    </div>
+  </div>
+  
+  <div class="flow-container">
+    <div class="step step-1">
+      <div class="step-num">1</div>
+      <div class="step-icon">💬</div>
+      <div class="step-title">User Input</div>
+      <div class="step-desc">Natural language test description via Web UI</div>
+    </div>
+    
+    <div class="arrow">→</div>
+    
+    <div class="step step-2">
+      <div class="step-num">2</div>
+      <div class="step-icon">🌐</div>
+      <div class="step-title">Page Analysis</div>
+      <div class="step-desc">Playwright MCP captures accessibility snapshot</div>
+    </div>
+    
+    <div class="arrow">→</div>
+    
+    <div class="step step-3">
+      <div class="step-num">3</div>
+      <div class="step-icon">📝</div>
+      <div class="step-title">Manual Test Cases</div>
+      <div class="step-desc">LLM generates manual test cases from page context</div>
+    </div>
+    
+    <div class="arrow">→</div>
+    
+    <div class="step step-4">
+      <div class="step-num">4</div>
+      <div class="step-icon">🤖</div>
+      <div class="step-title">Automation Script</div>
+      <div class="step-desc">Convert manual tests to Playwright TypeScript code</div>
+    </div>
+    
+    <div class="arrow">→</div>
+    
+    <div class="step step-5">
+      <div class="step-num">5</div>
+      <div class="step-icon">▶️</div>
+      <div class="step-title">Script Execution</div>
+      <div class="step-desc">Playwright executes automation scripts</div>
+    </div>
+    
+    <div class="arrow">→</div>
+    
+    <div class="step step-6">
+      <div class="step-num">6</div>
+      <div class="step-icon">📊</div>
+      <div class="step-title">Results</div>
+      <div class="step-desc">Pass/Fail displayed in UI</div>
+    </div>
+    
+    <div class="arrow">→</div>
+    
+    <div class="step step-7">
+      <div class="step-num">7</div>
+      <div class="step-icon">🩹</div>
+      <div class="step-title">Self-Healing</div>
+      <div class="step-desc">Auto-fix broken locators & re-execute</div>
+    </div>
+  </div>
+  
+  <div class="healing-loop">
+    <div class="loop-indicator">
+      <span class="loop-arrow">↩️</span>
+      <span>On failure: Self-Healing loops back to Step 2 (Page Analysis) → Re-captures → Fixes → Re-executes</span>
+      <span class="loop-arrow">🔄</span>
+    </div>
+  </div>
+  
+  <div class="details-section">
+    <div class="detail-box">
+      <div class="detail-title">💬 Step 1: User Input</div>
+      <div class="detail-content">
+        User describes test scenario in plain English through the Web UI. Supports natural language like "Test login with valid credentials" or "Verify product search functionality".
+      </div>
+      <div class="detail-file">📍 localhost:3001</div>
+    </div>
+    
+    <div class="detail-box">
+      <div class="detail-title">🌐 Step 2: Page Analysis</div>
+      <div class="detail-content">
+        Playwright MCP navigates to target URL and captures page structure including ARIA tree, element locators, buttons, inputs, and forms.
+      </div>
+      <div class="detail-file">📄 mcpBrowserService.ts</div>
+    </div>
+    
+    <div class="detail-box">
+      <div class="detail-title">📝 Step 3: Manual Test Cases Creation</div>
+      <div class="detail-content">
+        LLM analyzes page context and user requirements to generate comprehensive manual test cases with steps, expected results, and test data.
+      </div>
+      <div class="detail-file">📄 copilotService.ts + playwright-agent.md</div>
+    </div>
+    
+    <div class="detail-box">
+      <div class="detail-title">🤖 Step 4: Playwright Automation Script Creation</div>
+      <div class="detail-content">
+        Manual test cases are converted to production-ready Playwright TypeScript automation scripts (.spec.ts) following best practices with role-based locators.
+      </div>
+      <div class="detail-file">📁 tests/*.spec.ts</div>
+    </div>
+    
+    <div class="detail-box">
+      <div class="detail-title">▶️ Step 5: Playwright Script Execution</div>
+      <div class="detail-content">
+        Playwright Service executes automation scripts using <code>npx playwright test</code> command with configured browser (Chromium by default).
+      </div>
+      <div class="detail-file">📄 playwrightService.ts</div>
+    </div>
+    
+    <div class="detail-box">
+      <div class="detail-title">📊 Step 6: Results</div>
+      <div class="detail-content">
+        Test results are parsed and displayed in real-time with pass/fail counts, execution time, and detailed error messages for failures.
+      </div>
+      <div class="detail-file">📄 html-link-reporter.ts</div>
+    </div>
+    
+    <div class="detail-box">
+      <div class="detail-title">🩹 Step 7: Self-Healing</div>
+      <div class="detail-content">
+        On test failure, Agent auto-analyzes errors, re-captures page structure via MCP, fixes broken locators using LLM, and re-executes tests automatically.
+      </div>
+      <div class="detail-file">🔁 copilotService.ts → Loop to Step 2</div>
+    </div>
+  </div>
+  
+  <div class="footer">
+    <div class="footer-info">
+      <strong>Playwright Agent</strong> • VS Code Extension • Built with TypeScript & Playwright MCP<br>
+      <span style="color: #4ecdc4;">✓</span> Role-based locators • <span style="color: #4ecdc4;">✓</span> Auto-waiting assertions • <span style="color: #4ecdc4;">✓</span> Accessibility-first approach
+    </div>
+    <div class="footer-stats">
+      <div class="stat">
+        <div class="stat-value">7</div>
+        <div class="stat-label">Steps</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">∞</div>
+        <div class="stat-label">Self-Heal</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">AI</div>
+        <div class="stat-label">Powered</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

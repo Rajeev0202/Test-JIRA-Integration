@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playwright Agent - Architecture Diagram</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .architecture {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .layer {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .layer-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .layer-title .icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        /* Layer Colors */
+        .user-layer .layer-title { color: #60a5fa; }
+        .user-layer .icon { background: rgba(96, 165, 250, 0.2); }
+
+        .core-layer .layer-title { color: #a78bfa; }
+        .core-layer .icon { background: rgba(167, 139, 250, 0.2); }
+
+        .external-layer .layer-title { color: #34d399; }
+        .external-layer .icon { background: rgba(52, 211, 153, 0.2); }
+
+        .config-layer .layer-title { color: #fbbf24; }
+        .config-layer .icon { background: rgba(251, 191, 36, 0.2); }
+
+        .components {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .component {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .component:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .component::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .user-layer .component::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+        .core-layer .component::before { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+        .external-layer .component::before { background: linear-gradient(90deg, #10b981, #34d399); }
+        .config-layer .component::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+
+        .component-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .component-name .emoji {
+            font-size: 1.2rem;
+        }
+
+        .component-desc {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+
+        .component-file {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 8px;
+            font-family: 'Consolas', monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        /* Data Flow Section */
+        .data-flow {
+            margin-top: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .data-flow h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #f472b6;
+            font-size: 1.5rem;
+        }
+
+        .flow-diagram {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .flow-step {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(59, 130, 246, 0.2));
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            border-radius: 12px;
+            padding: 15px 20px;
+            text-align: center;
+            min-width: 140px;
+        }
+
+        .flow-step .step-num {
+            background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .flow-step .step-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .flow-step .step-desc {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .flow-arrow {
+            color: #8b5cf6;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        /* Technology Stack */
+        .tech-stack {
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .tech-category {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tech-category h3 {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tech-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .tech-tag {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        .tech-tag:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        /* Benefits Section */
+        .benefits {
+            margin-top: 40px;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.1));
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .benefits h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #34d399;
+            font-size: 1.5rem;
+        }
+
+        .benefits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .benefit-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .benefit-icon {
+            width: 45px;
+            height: 45px;
+            background: rgba(52, 211, 153, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .benefit-text h4 {
+            font-size: 1rem;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+
+        .benefit-text p {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.85rem;
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8rem; }
+            .flow-diagram { flex-direction: column; }
+            .flow-arrow { transform: rotate(90deg); }
+        }
+
+        /* Animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .layer, .data-flow, .tech-category, .benefits {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        .layer:nth-child(1) { animation-delay: 0.1s; }
+        .layer:nth-child(2) { animation-delay: 0.2s; }
+        .layer:nth-child(3) { animation-delay: 0.3s; }
+        .layer:nth-child(4) { animation-delay: 0.4s; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎭 Playwright Agent Architecture</h1>
+        <p class="subtitle">AI-Powered Test Generation & Execution Platform</p>
+
+        <div class="architecture">
+            <!-- User Interface Layer -->
+            <div class="layer user-layer">
+                <div class="layer-title">
+                    <span class="icon">🖥️</span>
+                    User Interface Layer
+                </div>
+                <div class="components">
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🧩</span>
+                            VS Code Extension UI
+                        </div>
+                        <div class="component-desc">
+                            Webview-based interface integrated into VS Code sidebar for test generation and execution
+                        </div>
+                        <div class="component-file">webviewProvider.ts → localhost:3001</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🌐</span>
+                            Web Application UI
+                        </div>
+                        <div class="component-desc">
+                            Standalone browser-based interface with real-time test execution monitoring
+                        </div>
+                        <div class="component-file">playwright-agent-ui → localhost:3000</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">📋</span>
+                            Test Dashboard
+                        </div>
+                        <div class="component-desc">
+                            Real-time display of test results, pass/fail counts, and execution logs
+                        </div>
+                        <div class="component-file">public/app.js</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">💬</span>
+                            Chat Interface
+                        </div>
+                        <div class="component-desc">
+                            Natural language input for describing test scenarios in plain English
+                        </div>
+                        <div class="component-file">public/index.html</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent Core Layer -->
+            <div class="layer core-layer">
+                <div class="layer-title">
+                    <span class="icon">🧠</span>
+                    Agent Core Layer
+                </div>
+                <div class="components">
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🤖</span>
+                            LLM Service
+                        </div>
+                        <div class="component-desc">
+                            Multi-provider AI integration (GitHub Copilot, GPT-4, Claude, Azure OpenAI) for test code generation
+                        </div>
+                        <div class="component-file">copilotService.ts / llm-service.js</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🎭</span>
+                            Playwright Service
+                        </div>
+                        <div class="component-desc">
+                            Test execution engine with result parsing, file management, and reporting
+                        </div>
+                        <div class="component-file">playwrightService.ts</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🔌</span>
+                            MCP Browser Service
+                        </div>
+                        <div class="component-desc">
+                            Model Context Protocol client for browser automation and page analysis
+                        </div>
+                        <div class="component-file">mcpBrowserService.ts</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">📡</span>
+                            Local HTTP Server
+                        </div>
+                        <div class="component-desc">
+                            Express server handling API routes for test generation, execution, and file operations
+                        </div>
+                        <div class="component-file">localServer.ts / server.js</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">📊</span>
+                            Custom Reporter
+                        </div>
+                        <div class="component-desc">
+                            HTML reporter with accurate test result JSON generation for UI display
+                        </div>
+                        <div class="component-file">html-link-reporter.ts</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- External Services Layer -->
+            <div class="layer external-layer">
+                <div class="layer-title">
+                    <span class="icon">☁️</span>
+                    External Services Layer
+                </div>
+                <div class="components">
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🤖</span>
+                            GitHub Copilot API
+                        </div>
+                        <div class="component-desc">
+                            Primary AI provider using VS Code's language model API with GPT-4 models
+                        </div>
+                        <div class="component-file">vscode.lm.selectChatModels()</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🧠</span>
+                            OpenAI / Azure OpenAI
+                        </div>
+                        <div class="component-desc">
+                            Alternative AI providers for test generation with GPT-4 and GPT-4-Turbo
+                        </div>
+                        <div class="component-file">openai npm package</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🎯</span>
+                            Anthropic Claude
+                        </div>
+                        <div class="component-desc">
+                            Claude AI models for high-quality test code generation
+                        </div>
+                        <div class="component-file">@anthropic-ai/sdk</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🎭</span>
+                            Playwright MCP Server
+                        </div>
+                        <div class="component-desc">
+                            Browser automation via Model Context Protocol for page snapshots and interactions
+                        </div>
+                        <div class="component-file">@playwright/mcp</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuration Layer -->
+            <div class="layer config-layer">
+                <div class="layer-title">
+                    <span class="icon">⚙️</span>
+                    Configuration Layer
+                </div>
+                <div class="components">
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">📝</span>
+                            Instructions File
+                        </div>
+                        <div class="component-desc">
+                            Comprehensive test generation guidelines, best practices, and coding standards
+                        </div>
+                        <div class="component-file">.github/agents/playwright-agent.md</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🔧</span>
+                            Playwright Config
+                        </div>
+                        <div class="component-desc">
+                            Test runner configuration with custom reporters, timeouts, and browser settings
+                        </div>
+                        <div class="component-file">playwright.config.ts</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">📦</span>
+                            Extension Manifest
+                        </div>
+                        <div class="component-desc">
+                            VS Code extension settings, commands, and activation events
+                        </div>
+                        <div class="component-file">package.json</div>
+                    </div>
+                    <div class="component">
+                        <div class="component-name">
+                            <span class="emoji">🔐</span>
+                            Environment Config
+                        </div>
+                        <div class="component-desc">
+                            API keys, provider settings, and environment-specific configurations
+                        </div>
+                        <div class="component-file">.env / VS Code Settings</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Flow Diagram -->
+        <div class="data-flow">
+            <h2>🔄 Test Generation & Execution Flow</h2>
+            <div class="flow-diagram">
+                <div class="flow-step">
+                    <div class="step-num">1</div>
+                    <div class="step-title">User Input</div>
+                    <div class="step-desc">Natural language test description</div>
+                </div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">
+                    <div class="step-num">2</div>
+                    <div class="step-title">Page Analysis</div>
+                    <div class="step-desc">MCP captures page snapshot</div>
+                </div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">
+                    <div class="step-num">3</div>
+                    <div class="step-title">LLM Processing</div>
+                    <div class="step-desc">AI generates test code</div>
+                </div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">
+                    <div class="step-num">4</div>
+                    <div class="step-title">File Creation</div>
+                    <div class="step-desc">Test saved to .spec.ts</div>
+                </div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">
+                    <div class="step-num">5</div>
+                    <div class="step-title">Execution</div>
+                    <div class="step-desc">Playwright runs tests</div>
+                </div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">
+                    <div class="step-num">6</div>
+                    <div class="step-title">Results</div>
+                    <div class="step-desc">UI displays pass/fail</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technology Stack -->
+        <div class="tech-stack">
+            <div class="tech-category">
+                <h3>🛠️ Core Technologies</h3>
+                <div class="tech-list">
+                    <span class="tech-tag">TypeScript</span>
+                    <span class="tech-tag">Node.js</span>
+                    <span class="tech-tag">Playwright</span>
+                    <span class="tech-tag">VS Code Extension API</span>
+                    <span class="tech-tag">Express.js</span>
+                </div>
+            </div>
+            <div class="tech-category">
+                <h3>🤖 AI & LLM</h3>
+                <div class="tech-list">
+                    <span class="tech-tag">GitHub Copilot</span>
+                    <span class="tech-tag">GPT-4</span>
+                    <span class="tech-tag">Claude</span>
+                    <span class="tech-tag">Azure OpenAI</span>
+                    <span class="tech-tag">Model Context Protocol</span>
+                </div>
+            </div>
+            <div class="tech-category">
+                <h3>🎨 Frontend</h3>
+                <div class="tech-list">
+                    <span class="tech-tag">HTML5</span>
+                    <span class="tech-tag">CSS3</span>
+                    <span class="tech-tag">JavaScript</span>
+                    <span class="tech-tag">VS Code Webview</span>
+                    <span class="tech-tag">Fetch API</span>
+                </div>
+            </div>
+            <div class="tech-category">
+                <h3>🔌 Protocols & APIs</h3>
+                <div class="tech-list">
+                    <span class="tech-tag">MCP (Model Context Protocol)</span>
+                    <span class="tech-tag">REST API</span>
+                    <span class="tech-tag">JSON-RPC</span>
+                    <span class="tech-tag">WebSocket</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Benefits Section -->
+        <div class="benefits">
+            <h2>✨ Key Benefits</h2>
+            <div class="benefits-grid">
+                <div class="benefit-item">
+                    <div class="benefit-icon">⚡</div>
+                    <div class="benefit-text">
+                        <h4>10x Faster Test Creation</h4>
+                        <p>Generate complete test suites from natural language descriptions in seconds</p>
+                    </div>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">🎯</div>
+                    <div class="benefit-text">
+                        <h4>Best Practice Compliance</h4>
+                        <p>Auto-generates tests following Playwright coding standards and accessibility patterns</p>
+                    </div>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">🔄</div>
+                    <div class="benefit-text">
+                        <h4>Iterative Refinement</h4>
+                        <p>Debug, fix, and improve tests through conversational AI interaction</p>
+                    </div>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">📊</div>
+                    <div class="benefit-text">
+                        <h4>Real-Time Feedback</h4>
+                        <p>Instant test execution results with detailed pass/fail reporting</p>
+                    </div>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">🌐</div>
+                    <div class="benefit-text">
+                        <h4>Multi-Provider AI</h4>
+                        <p>Flexibility to use GitHub Copilot, OpenAI, Azure, or Anthropic</p>
+                    </div>
+                </div>
+                <div class="benefit-item">
+                    <div class="benefit-icon">🔧</div>
+                    <div class="benefit-text">
+                        <h4>VS Code Integration</h4>
+                        <p>Seamless workflow within your existing development environment</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Playwright Agent Architecture v1.0 | AI-Powered Test Automation Platform</p>
+            <p style="margin-top: 10px;">Generated: January 18, 2026</p>
+        </div>
+    </div>
+</body>
+</html>

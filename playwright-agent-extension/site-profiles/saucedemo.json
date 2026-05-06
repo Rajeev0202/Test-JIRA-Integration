@@ -1,0 +1,64 @@
+{
+  "id": "saucedemo",
+  "name": "SauceDemo",
+  "urlPatterns": ["saucedemo.com"],
+  "locatorRules": {
+    "Login Page - MUST USE THESE EXACT LOCATORS": [
+      { "element": "Username", "locator": "page.getByPlaceholder('Username')", "note": "NOT getByLabel!" },
+      { "element": "Password", "locator": "page.getByPlaceholder('Password')", "note": "NOT getByLabel!" },
+      { "element": "Login button", "locator": "page.getByRole('button', { name: 'Login' })" }
+    ],
+    "Cart - MUST USE CSS LOCATOR": [
+      { "element": "Cart link", "locator": "page.locator('.shopping_cart_link')", "note": "NOT getByRole('link', { name: 'Cart' })!" },
+      { "element": "Cart badge (item count)", "locator": "page.locator('.shopping_cart_badge')" }
+    ],
+    "Menu and Logout": [
+      { "element": "Open menu", "locator": "page.getByRole('button', { name: 'Open Menu' })" },
+      { "element": "Logout", "locator": "page.getByRole('link', { name: 'Logout' })" },
+      { "element": "IMPORTANT", "locator": "Must click Open Menu BEFORE clicking Logout!" }
+    ],
+    "Product Actions - ADD .first() FOR MULTIPLE ELEMENTS": [
+      { "element": "Add to cart", "locator": "page.getByRole('button', { name: 'Add to cart' }).first().click()" },
+      { "element": "Remove", "locator": "page.getByRole('button', { name: 'Remove' }).first().click()" }
+    ],
+    "Checkout Form": [
+      { "element": "First Name", "locator": "page.getByPlaceholder('First Name')" },
+      { "element": "Last Name", "locator": "page.getByPlaceholder('Last Name')" },
+      { "element": "Zip Code", "locator": "page.getByPlaceholder('Zip/Postal Code')" },
+      { "element": "Continue", "locator": "page.getByRole('button', { name: 'Continue' })" },
+      { "element": "Finish", "locator": "page.getByRole('button', { name: 'Finish' })" }
+    ],
+    "Error Messages - ALWAYS include 'Epic sadface: ' prefix": [
+      { "element": "Username required", "locator": "page.getByText('Epic sadface: Username is required')" },
+      { "element": "Password required", "locator": "page.getByText('Epic sadface: Password is required')" },
+      { "element": "Credentials mismatch", "locator": "page.getByText('Epic sadface: Username and password do not match any user in this service')" }
+    ],
+    "URLs": [
+      { "element": "Login page", "locator": "https://www.saucedemo.com/", "note": "NOT /index.html" },
+      { "element": "Inventory", "locator": "toHaveURL(/inventory/)" }
+    ],
+    "Thank You Message": [
+      { "element": "Order confirmation", "locator": "page.getByText('Thank you for your order', { exact: false })" }
+    ]
+  },
+  "healingFixes": [
+    { "from": "getByRole('link', { name: 'Cart' })", "to": "locator('.shopping_cart_link')" },
+    { "from": "getByRole('link', { name: 'Cart' }).toHaveText('1')", "to": "locator('.shopping_cart_badge').toHaveText('1')" },
+    { "from": "getByRole('button', { name: 'Add to cart' }).click()", "to": "getByRole('button', { name: 'Add to cart' }).first().click()" },
+    { "from": "Logout without menu", "to": "Add: await page.getByRole('button', { name: 'Open Menu' }).click(); before Logout click" },
+    { "from": "getByLabel('Username')", "to": "getByPlaceholder('Username')" },
+    { "from": "getByLabel('Password')", "to": "getByPlaceholder('Password')" },
+    { "from": "getByText('THANK YOU FOR YOUR ORDER')", "to": "getByText('Thank you for your order', { exact: false })" },
+    { "from": "toHaveURL('https://www.saucedemo.com/index.html')", "to": "toHaveURL('https://www.saucedemo.com/')" },
+    { "from": "\"Your cart is empty\" text does NOT exist on SauceDemo", "to": "use locator('.cart_item').toHaveCount(0)" },
+    { "from": "Error messages always start with", "to": "prefix \"Epic sadface: \"" }
+  ],
+  "behaviourNotes": [
+    "Checkout form fields on SauceDemo use placeholders not labels",
+    "SauceDemo PERSISTS the cart for the same user even after logout/login",
+    "Error messages always start with \"Epic sadface: \"",
+    "Must click Open Menu BEFORE clicking Logout",
+    "Multiple \"Add to cart\" buttons exist - always use .first()"
+  ],
+  "exampleTest": "import { test, expect } from '@playwright/test';\n\ntest.describe('SauceDemo Tests', () => {\n  test.beforeEach(async ({ page }) => {\n    await page.goto('https://www.saucedemo.com/');\n  });\n\n  test('Login - Successful login', async ({ page }) => {\n    await test.step('Enter credentials', async () => {\n      await page.getByPlaceholder('Username').fill('standard_user');\n      await page.getByPlaceholder('Password').fill('secret_sauce');\n    });\n    await test.step('Submit login', async () => {\n      await page.getByRole('button', { name: 'Login' }).click();\n    });\n    await test.step('Verify redirect to inventory', async () => {\n      await expect(page).toHaveURL(/inventory/);\n    });\n  });\n\n  test('Cart - Add item and checkout', async ({ page }) => {\n    // Login first\n    await page.getByPlaceholder('Username').fill('standard_user');\n    await page.getByPlaceholder('Password').fill('secret_sauce');\n    await page.getByRole('button', { name: 'Login' }).click();\n    \n    // Add item - use .first() since multiple Add to cart buttons exist\n    await page.getByRole('button', { name: 'Add to cart' }).first().click();\n    await expect(page.locator('.shopping_cart_badge')).toHaveText('1');\n    \n    // Go to cart using CSS locator\n    await page.locator('.shopping_cart_link').click();\n    await page.getByRole('button', { name: 'Checkout' }).click();\n    \n    // Checkout form\n    await page.getByPlaceholder('First Name').fill('John');\n    await page.getByPlaceholder('Last Name').fill('Doe');\n    await page.getByPlaceholder('Zip/Postal Code').fill('12345');\n    await page.getByRole('button', { name: 'Continue' }).click();\n    await page.getByRole('button', { name: 'Finish' }).click();\n    \n    await expect(page.getByText('Thank you for your order', { exact: false })).toBeVisible();\n  });\n\n  test('Logout - Successfully logout', async ({ page }) => {\n    // Login\n    await page.getByPlaceholder('Username').fill('standard_user');\n    await page.getByPlaceholder('Password').fill('secret_sauce');\n    await page.getByRole('button', { name: 'Login' }).click();\n    \n    // MUST open menu before logout\n    await page.getByRole('button', { name: 'Open Menu' }).click();\n    await page.getByRole('link', { name: 'Logout' }).click();\n    \n    await expect(page).toHaveURL('https://www.saucedemo.com/');\n  });\n});"
+}

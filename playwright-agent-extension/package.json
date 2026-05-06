@@ -1,0 +1,249 @@
+{
+  "name": "playwright-agent",
+  "displayName": "Playwright Agent",
+  "description": "Generate, automate, and execute Playwright tests using AI",
+  "version": "1.0.0",
+  "publisher": "playwright-agent",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Testing",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "playwright-agent.openUI",
+        "title": "Open Playwright Agent UI (Browser)",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.openSidebar",
+        "title": "Open Playwright Agent Sidebar",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.generateTests",
+        "title": "Generate Tests from Selection",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.listModels",
+        "title": "List Available LLM Models",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.generatePOM",
+        "title": "Generate Page Object Model (POM) from URL",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.memoryStatus",
+        "title": "Show Agent Memory Status",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.clearMemory",
+        "title": "Clear Agent Memory",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.recentUrls",
+        "title": "Show Recent URLs",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.switchCaptureMode",
+        "title": "Switch Page Capture Mode (CLI/Legacy)",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.showCaptureMode",
+        "title": "Show Current Capture Mode",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.generateFromUrl",
+        "title": "Generate Tests from URL (CLI)",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.generateFromRequirements",
+        "title": "Generate Tests from Requirements (No URL)",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.automateTests",
+        "title": "Automate Tests (Manual → Playwright + POM + BDD)",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.executeTests",
+        "title": "Execute Tests",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.healTests",
+        "title": "Heal Failing Tests",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.fullWorkflow",
+        "title": "Full Workflow (Generate → Automate → Execute)",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.claudeGenerateTests",
+        "title": "Claude Sub-Agent: Generate Playwright Tests",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.claudeHealTests",
+        "title": "Claude Sub-Agent: Heal Failing Tests",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.claudeReviewTests",
+        "title": "Claude Sub-Agent: Review Current Test File",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.claudeStatus",
+        "title": "Claude Sub-Agent: Check CLI Status",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.jiraConfigure",
+        "title": "Configure JIRA Connection",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.jiraRunWorkflow",
+        "title": "JIRA: Full Workflow (Ticket → Generate → Execute → Update)",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.jiraGenerateFromTicket",
+        "title": "JIRA: Generate Tests from Ticket",
+        "category": "Playwright"
+      },
+      {
+        "command": "playwright-agent.jiraSearch",
+        "title": "JIRA: Search & Select Tickets",
+        "category": "Playwright"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "playwright-agent.generateTests",
+          "group": "playwright"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "playwright-agent",
+          "title": "Playwright Agent",
+          "icon": "$(beaker)"
+        }
+      ]
+    },
+    "views": {
+      "playwright-agent": [
+        {
+          "type": "webview",
+          "id": "playwright-agent.mainView",
+          "name": "Playwright Agent"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Playwright Agent",
+      "properties": {
+        "playwright-agent.modelFamily": {
+          "type": "string",
+          "default": "gpt-4o",
+          "enum": [
+            "gpt-4o",
+            "gpt-4",
+            "claude-sonnet",
+            "claude-opus",
+            "claude-3.5-sonnet",
+            "claude-3-opus",
+            "o3-mini",
+            "o4-mini"
+          ],
+          "enumDescriptions": [
+            "GPT-4o (default)",
+            "GPT-4",
+            "Claude Sonnet (fuzzy matches claude-sonnet-*, claude-3.5-sonnet, etc.)",
+            "Claude Opus (fuzzy matches claude-opus-*, claude-3-opus, etc.)",
+            "Claude 3.5 Sonnet (explicit)",
+            "Claude 3 Opus (explicit)",
+            "o3-mini",
+            "o4-mini"
+          ],
+          "description": "The Copilot language model family to use for test generation, automation conversion, and test healing. Uses smart fuzzy matching — e.g. 'claude-opus' will match 'claude-opus-4' or similar. Check Output panel for available models."
+        },
+        "playwright-agent.captureMode": {
+          "type": "string",
+          "default": "cli",
+          "enum": [
+            "cli",
+            "legacy"
+          ],
+          "enumDescriptions": [
+            "Playwright CLI (recommended) - Uses npx playwright commands",
+            "Legacy Script - Uses capturePageScript.js (Chromium only)"
+          ],
+          "description": "The method to capture page structure for test generation. CLI mode is recommended."
+        },
+        "playwright-agent.jira.baseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "JIRA instance base URL (e.g., https://your-domain.atlassian.net)"
+        },
+        "playwright-agent.jira.email": {
+          "type": "string",
+          "default": "",
+          "description": "JIRA account email / username for API authentication"
+        },
+        "playwright-agent.jira.apiToken": {
+          "type": "string",
+          "default": "",
+          "description": "JIRA API token (generate at https://id.atlassian.net/manage-profile/security/api-tokens)"
+        },
+        "playwright-agent.jira.projectKey": {
+          "type": "string",
+          "default": "",
+          "description": "Default JIRA project key (e.g., PROJ, QA) used for search queries"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./ && npm run copy-scripts",
+    "copy-scripts": "node -e \"require('fs').copyFileSync('src/capturePageScript.js', 'out/capturePageScript.js')\"",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "playwright": "^1.58.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "@types/xlsx": "^0.0.35",
+    "uuid": "^9.0.0",
+    "xlsx": "^0.18.5"
+  }
+}

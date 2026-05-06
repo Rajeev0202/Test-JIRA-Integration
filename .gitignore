@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build output
+dist/
+out/
+build/
+**/dist/
+**/out/
+*.vsix
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+**/test-results/
+**/playwright-report/
+blob-report/
+
+# Generated reports & results
+Execution_Test_Results/
+Playwright Test Report/
+allure-results/
+allure-report/
+*.trace.zip
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor / OS
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+
+# TypeScript
+*.tsbuildinfo
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Temp
+tmp/
+temp/

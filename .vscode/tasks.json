@@ -1,0 +1,51 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "npm",
+            "script": "compile",
+            "path": "playwright-agent-extension",
+            "problemMatcher": "$tsc",
+            "label": "npm: compile - playwright-agent-extension",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "type": "npm",
+            "script": "watch",
+            "path": "playwright-agent-extension",
+            "problemMatcher": "$tsc-watch",
+            "label": "npm: watch - playwright-agent-extension",
+            "isBackground": true
+        },
+        {
+            "label": "Playwright: Run Current Test File",
+            "type": "shell",
+            "command": "npx playwright test \"${file}\" --reporter=list",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Playwright: Run All Tests",
+            "type": "shell",
+            "command": "npx playwright test --reporter=list",
+            "group": "test",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            },
+            "problemMatcher": []
+        }
+    ]
+}

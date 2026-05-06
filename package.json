@@ -1,0 +1,37 @@
+{
+  "name": "playwright_agent_13jan",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "Playwright_Automation_Scripts"
+  },
+  "scripts": {
+    "test": "npx playwright test",
+    "test:ci": "CI=true npx playwright test",
+    "test:ci:chromium": "CI=true npx playwright test --project=chromium",
+    "test:ci:all-browsers": "CI=true npx playwright test --project=chromium --project=firefox --project=webkit",
+    "pw:run": "npx playwright test --reporter=list --reporter=./reporters/html-link-reporter.ts",
+    "pw:open-report": "powershell -Command \"Start-Process \"$(pwd)\\Execution_Test_Results\\latest-results.html\"\"",
+    "pw:install": "npx playwright install --with-deps",
+    "bdd:generate": "npx bddgen --config playwright-bdd.config.ts",
+    "bdd:test": "npx bddgen --config playwright-bdd.config.ts && npx playwright test --config playwright-bdd.config.ts",
+    "bdd:test:headed": "npx bddgen --config playwright-bdd.config.ts && npx playwright test --config playwright-bdd.config.ts --headed"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "1.58.0",
+    "xlsx": "^0.18.5"
+  },
+  "dependencies": {
+    "@cucumber/cucumber": "^12.7.0",
+    "@playwright/mcp": "^0.0.61",
+    "playwright": "^1.58.2",
+    "playwright-bdd": "^8.5.0",
+    "playwright-core": "^1.58.2",
+    "playwright-smart-reporter": "^1.0.3"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "playwright.env": {
+    "PW_TEST_HTML_REPORT_OPEN": "always"
+  },
+  "playwright.reuseBrowser": false,
+  "playwright.showTrace": true
+}
